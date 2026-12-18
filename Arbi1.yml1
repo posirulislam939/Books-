@@ -1,0 +1,31 @@
+name: Get books
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/getbooks.yml"
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download from Drive
+        run: |
+          pip install gdown
+          gdown --fuzzy "https://drive.google.com/file/d/13MstdEbMTdP7cF2z463gtV3MHMe9tKqk/view" -O arabic1.pdf
+          gdown --fuzzy "https://drive.google.com/file/d/1pOukZFtHMtn7eLaDUPy6awaZu8BXeSbM/view" -O arabic2.pdf
+          ls -la *.pdf
+      - name: Make text copies
+        run: |
+          sudo apt-get install -y poppler-utils > /dev/null 2>&1 || true
+          for n in arabic1 arabic2; do pdftotext -layout $n.pdf $n.txt || true; done
+          wc -c *.txt || true
+      - name: Save to repo
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add arabic1.pdf arabic2.pdf arabic1.txt arabic2.txt
+          git commit -m "add books" || true
+          git push
